@@ -14,7 +14,7 @@ psql ──▶ FerrisKey: sign in, get an access token
   └──▶ PostgreSQL ──▶ granit_oauth: is the token valid, and is this identity listed for this role?
 ```
 
-The module makes no network call. It reads five settings that only the server configuration can change:
+The module makes no network call. It reads six settings that only the server configuration can change:
 
 | Setting | Content |
 |---|---|
@@ -23,6 +23,7 @@ The module makes no network call. It reads five settings that only the server co
 | `granit_oauth.keys` | The public keys of the realm, as served by its `jwks_uri`. |
 | `granit_oauth.access` | Who can connect, and with which PostgreSQL role. |
 | `granit_oauth.max_session` | How long a session can last. One hour by default, one day at most. |
+| `granit_oauth.revision` | A number for whoever writes these settings, to tell which ones a server has loaded. Everybody can read it. |
 
 ```json
 [

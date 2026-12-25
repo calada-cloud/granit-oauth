@@ -13,6 +13,7 @@ static AUDIENCE: GucSetting<Option<CString>> = GucSetting::<Option<CString>>::ne
 static KEYS: GucSetting<Option<CString>> = GucSetting::<Option<CString>>::new(None);
 static ACCESS: GucSetting<Option<CString>> = GucSetting::<Option<CString>>::new(None);
 static MAX_SESSION: GucSetting<i32> = GucSetting::<i32>::new(3600);
+static REVISION: GucSetting<i32> = GucSetting::<i32>::new(0);
 
 #[pg_guard]
 pub extern "C-unwind" fn _PG_init() {
@@ -51,6 +52,16 @@ pub extern "C-unwind" fn _PG_init() {
         86400,
         GucContext::Sighup,
         GucFlags::UNIT_S,
+    );
+    GucRegistry::define_int_guc(
+        c"granit_oauth.revision",
+        c"The number whoever writes these settings gives them.",
+        c"The module does not use it.",
+        &REVISION,
+        0,
+        i32::MAX,
+        GucContext::Sighup,
+        GucFlags::default(),
     );
     unsafe {
         GucRegistry::define_string_guc_with_hooks(
