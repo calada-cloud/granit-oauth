@@ -12,10 +12,18 @@ ENV PGRX_PG_CONFIG_PATH=/usr/lib/postgresql/18/bin/pg_config
 
 WORKDIR /usr/local/src/granit-oauth
 
-FROM toolchain AS builder
+FROM toolchain AS sources
 
-COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+COPY Cargo.toml Cargo.lock rust-toolchain.toml clippy.toml ./
 COPY crates crates
+
+FROM sources AS lint
+
+RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=target \
+    cargo clippy --locked --package granit-oauth -- -D warnings
+
+FROM sources AS builder
+
 RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=target \
     cargo build --release --locked --package granit-oauth \
  && cp target/release/libgranit_oauth.so /granit_oauth.so

@@ -93,7 +93,7 @@ These only need Rust and Docker. The rules are in `crates/access`, which knows n
 docker build --target extension -t granit-oauth:dev .
 ```
 
-The result is an [extension image](https://cloudnative-pg.io/documentation/current/imagevolume_extensions/) for CloudNativePG, for Debian 13 (trixie).
+Every commit of `main` is published as `ghcr.io/calada-cloud/granit-oauth:<commit SHA>`, for amd64 and arm64. It is an [extension image](https://cloudnative-pg.io/documentation/current/imagevolume_extensions/) for CloudNativePG, for Debian 13 (trixie).
 
 `./tests/e2e.sh` starts FerrisKey and PostgreSQL, then connects a person with `psql`, an application and a member of a group. It uses `http` between the containers, which libpq only allows in its debug mode.
 
