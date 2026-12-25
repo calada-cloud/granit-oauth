@@ -1,0 +1,73 @@
+name: granit-oauth
+
+services:
+  ferriskey-db:
+    image: postgres:18.7-trixie
+    environment: { POSTGRES_USER: ferriskey, POSTGRES_PASSWORD: ferriskey }
+    tmpfs: [/var/lib/postgresql]
+    healthcheck: { test: [CMD, pg_isready, -h, 127.0.0.1, -U, ferriskey], interval: 1s, retries: 60 }
+
+  migrations:
+    image: ghcr.io/ferriskey/ferriskey-api:0.12.1
+    entrypoint: [sqlx, migrate, run, --source, /usr/local/src/ferriskey/migrations]
+    environment: { DATABASE_URL: "postgresql://ferriskey:ferriskey@ferriskey-db/ferriskey" }
+    depends_on: { ferriskey-db: { condition: service_healthy } }
+
+  ferriskey:
+    image: ghcr.io/ferriskey/ferriskey-api:0.12.1
+    environment:
+      ALLOWED_ORIGINS: http://ferriskey:3333
+      WEBAPP_URL: http://ferriskey:3333
+      DATABASE_HOST: ferriskey-db
+      DATABASE_NAME: ferriskey
+      DATABASE_USER: ferriskey
+      DATABASE_PASSWORD: ferriskey
+    depends_on: { migrations: { condition: service_completed_successfully } }
+
+  postgres:
+    build: { context: .., target: test }
+    image: granit-oauth-test
+    environment: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: superuser, POSTGRES_DB: app }
+    tmpfs: [/var/lib/postgresql]
+    configs:
+      - { source: roles, target: /docker-entrypoint-initdb.d/roles.sql }
+      - { source: hba, target: /etc/pg_hba.conf }
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
+      - -c
+      - ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+      - -c
+      - hba_file=/etc/pg_hba.conf
+      - -c
+      - oauth_validator_libraries=granit_oauth
+      - -c
+      - shared_preload_libraries=granit_oauth
+    healthcheck: { test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres], interval: 1s, retries: 60 }
+
+  client:
+    image: granit-oauth-test
+    entrypoint: [python3, -u, /tests/e2e.py]
+    profiles: [test]
+    depends_on: { postgres: { condition: service_healthy }, ferriskey: { condition: service_started } }
+
+configs:
+  roles:
+    content: |
+      create role app login;
+      alter database app owner to app;
+      create role read login in role pg_read_all_data;
+      create role write login in role pg_read_all_data, pg_write_all_data;
+      create role visitor login password 'visitor';
+      grant connect on database app to visitor;
+      set role app;
+      create table public.orders (id serial, name text);
+      insert into public.orders (name) values ('granite');
+  hba:
+    content: |
+      local all all trust
+      host all postgres,visitor all scram-sha-256
+      hostssl app app,read,write all oauth issuer="http://ferriskey:3333/realms/calada" scope="openid granit" delegate_ident_mapping=1
