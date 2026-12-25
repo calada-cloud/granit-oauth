@@ -318,6 +318,12 @@ def main():
     visitor = with_password("visitor", "visitor", "show granit_oauth.access").stderr
     same("nor can a role with a password", True, hidden in visitor)
 
+    setting("revision", "2147483647")
+    platform("select pg_reload_conf()")
+    time.sleep(0.3)
+    same("the revision says which settings are loaded", "2147483647",
+         with_password("visitor", "visitor", "show granit_oauth.revision").stdout.strip())
+
     setting("max_session", "2s")
     platform("select pg_reload_conf()")
     time.sleep(0.3)

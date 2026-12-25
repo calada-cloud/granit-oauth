@@ -41,6 +41,8 @@ Checked by hand on Kubernetes 1.36 with CloudNativePG 1.31.0 and PostgreSQL 18.7
 4. `spec.postgresql.pg_hba` gets the `oauth` rule.
 5. `spec.postgresql.parameters` gets the settings, and `spec.postgresql.shared_preload_libraries` the module. Changing `granit_oauth.access` later reloads PostgreSQL without restarting it, and closed the session of the person who was removed.
 
+To set `AccessGranted` to `True`, granit changes `granit_oauth.revision` with the other settings and waits until every copy reports it: the metrics of CloudNativePG have it as `cnpg_pg_settings_setting{name="granit_oauth.revision"}`.
+
 granit also has to read the keys of the realm again regularly. After a rotation in FerrisKey, tokens signed with the new key are refused until it has.
 
 ## What changes for users
@@ -51,5 +53,4 @@ granit also has to read the keys of the realm again regularly. After a rotation 
 
 ## Not known yet
 
-- How granit learns that every copy of the database has loaded the new list, to set `AccessGranted` to `True`.
 - Whether image volumes work on the platform where Calada runs. They need Kubernetes 1.35 and containerd 2.1.
