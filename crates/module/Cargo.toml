@@ -1,0 +1,22 @@
+[package]
+name = "granit-oauth"
+description = "The PostgreSQL module that validates FerrisKey tokens"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "granit_oauth"
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+granit-oauth-access.workspace = true
+libc = "0.2"
+pgrx.workspace = true
+
+[lints]
+workspace = true
